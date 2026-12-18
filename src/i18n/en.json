@@ -1,0 +1,178 @@
+{
+  "nav": {
+    "howItWorks": "How it works",
+    "features": "Features",
+    "methods": "Methods",
+    "faq": "FAQ",
+    "packages": "Packages",
+    "docs": "Docs",
+    "login": "Login",
+    "signup": "Sign up",
+    "dashboard": "Dashboard"
+  },
+  "hero": {
+    "eyebrow": "Bangladesh MFS Auto Verification Gateway",
+    "headlinePrefix": "Accept payments to your own number,",
+    "headlineAccent": "verify automatically",
+    "subtext": "Receive money straight into your bKash, Nagad, Rocket, and Upay wallets. Our lightweight Android app reads payment SMS and verifies TrxID + amount in real time with instant webhooks.",
+    "ctaPrimary": "Get Started",
+    "ctaLogin": "Login",
+    "ctaDemo": "Demo Payment",
+    "trust1": "Funds never pass through us",
+    "trust2": "Only MFS payment SMS are read",
+    "trust3": "APK under 0.5 MB"
+  },
+  "liveDemo": {
+    "title": "Live verification flow",
+    "subtitle": "See how an incoming SMS completes an invoice",
+    "sender": "bKash",
+    "smsText": "You have received Tk 840.00 from 017••••842. Fee Tk 0.00. Balance Tk 1,240.50. TrxID DK49X8P2Q1 at 18/12/2026 10:33",
+    "step1": "SMS captured",
+    "step1Sub": "Detected by PayNest Verify on the SIM phone",
+    "step2": "Sending to server",
+    "step2Sub": "Encrypted upload with HMAC-SHA256 signature",
+    "step3": "Matching TrxID & amount",
+    "step3Sub": "Invoice #INV-9482 · ৳840.00 check",
+    "step4": "✓ Payment verified",
+    "step4Sub": "Webhook dispatched to your website",
+    "replay": "Replay flow"
+  },
+  "how": {
+    "title": "Auto verification in 3 simple steps",
+    "subtitle": "Go live in minutes without holding customer funds.",
+    "s1Title": "Customer sends directly to your wallet",
+    "s1Desc": "Your buyer picks bKash, Nagad, Rocket, or Upay on the hosted checkout page, sends the exact amount, and enters the TrxID.",
+    "s2Title": "Android app reads and uploads SMS",
+    "s2Desc": "The tiny PayNest Verify app only forwards whitelisted MFS payment confirmation SMS securely to your server.",
+    "s3Title": "Auto complete & webhook fired",
+    "s3Desc": "Your server matches TrxID, amount, and sender number, marks the invoice Completed, and sends a signed webhook."
+  },
+  "features": {
+    "title": "Built for speed, reliability & control",
+    "subtitle": "Ideal for e-commerce stores, digital sellers, SaaS apps, and Telegram bots.",
+    "f1Title": "Auto verify",
+    "f1Desc": "Automatically rejects duplicate TrxIDs, mismatched amounts, and blocked transactions.",
+    "f2Title": "Payment Links",
+    "f2Desc": "Create fixed or open-amount payment links with QR codes—no website required.",
+    "f3Title": "API & Webhooks",
+    "f3Desc": "Clean REST API, HMAC-SHA256 signed webhooks, exponential retries, and delivery logs.",
+    "f4Title": "Multiple brands",
+    "f4Desc": "Manage several storefronts under one account, each with its own logo, webhook, and Brand Key.",
+    "f5Title": "Lightweight app",
+    "f5Desc": "Offline SQLite SMS queue with automatic retry on reconnect and low battery usage.",
+    "f6Title": "You stay in control",
+    "f6Desc": "Block fraudulent TrxIDs, cancel stale invoices, or manually approve edge cases anytime."
+  },
+  "methods": {
+    "title": "Supported payment methods",
+    "subtitle": "Customers only see the methods and wallet types you activate.",
+    "replaceNote": "Replace placeholder SVGs inside assets/methods/ with your own assets anytime."
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "subtitle": "Key answers before you connect your first SIM device.",
+    "items": [
+      {
+        "q": "Does customer money pass through your platform?",
+        "a": "No. PayNest is not a payment processor and never holds merchant or customer funds. Every payment goes directly to your own wallet number."
+      },
+      {
+        "q": "Which SMS messages does the Android app read?",
+        "a": "Only payment confirmation SMS from whitelisted MFS senders (bKash, NAGAD, 16216, Upay). Personal messages and OTP codes never leave the device."
+      },
+      {
+        "q": "How can I accept payments without a website?",
+        "a": "Generate shareable Payment Links and QR codes from your dashboard and send them via Facebook, WhatsApp, or Telegram."
+      },
+      {
+        "q": "What happens if a customer sends the wrong amount?",
+        "a": "The invoice stays Pending flagged with amount_mismatch. You can review the SMS and manually Approve or Cancel from your dashboard."
+      },
+      {
+        "q": "What if the SIM phone loses internet?",
+        "a": "PayNest Verify queues matched SMS locally in SQLite and automatically flushes them once connectivity returns."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Automate your MFS payment checks today",
+    "subtitle": "Start with a free trial or explore immediately using the seeded demo accounts.",
+    "button": "Create Free Account",
+    "docsButton": "Read API Docs"
+  },
+  "footer": {
+    "tagline": "Fast, transparent SMS-based auto payment verification for Bangladeshi merchants.",
+    "product": "Product",
+    "resources": "Resources",
+    "legal": "Legal",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "telegram": "Telegram Support",
+    "copyright": "All rights reserved."
+  },
+  "auth": {
+    "loginTitle": "Sign in to your account",
+    "loginSub": "Access your merchant dashboard or admin console.",
+    "registerTitle": "Create your merchant account",
+    "registerSub": "Start verifying payments in minutes with a free trial.",
+    "forgotTitle": "Reset your password",
+    "forgotSub": "Enter your registered email and we will send a reset link.",
+    "name": "Full name",
+    "email": "Email address",
+    "phone": "Mobile number",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "loginBtn": "Login",
+    "registerBtn": "Create account",
+    "forgotBtn": "Send reset link",
+    "forgotLink": "Forgot password?",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "demoAccounts": "Quick fill demo credentials",
+    "fillMerchant": "Merchant Demo",
+    "fillAdmin": "Admin Demo",
+    "backToLogin": "Back to login"
+  },
+  "common": {
+    "loading": "Loading...",
+    "copy": "Copy",
+    "copied": "Copied",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save changes",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "search": "Search",
+    "all": "All",
+    "active": "Active",
+    "inactive": "Inactive",
+    "darkMode": "Dark mode",
+    "lightMode": "Light mode",
+    "language": "Language",
+    "supportTitle": "Support (Telegram)",
+    "viewAll": "View all"
+  },
+  "sidebar": {
+    "main": "MAIN",
+    "setup": "SETUP",
+    "tools": "TOOLS",
+    "account": "ACCOUNT",
+    "other": "OTHER",
+    "dashboard": "Dashboard",
+    "payments": "Payments",
+    "paymentLinks": "Payment Links",
+    "smsInbox": "SMS Inbox",
+    "brands": "Brands",
+    "devices": "Devices",
+    "wallets": "Wallets",
+    "docs": "Developer Docs",
+    "plans": "Premium Plans",
+    "settings": "Settings",
+    "smsTester": "SMS Tester",
+    "blockedTrx": "Blocked TrxID",
+    "verifyApp": "Payment Verify App",
+    "roleUser": "User",
+    "roleAdmin": "Admin"
+  }
+}

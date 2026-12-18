@@ -1,0 +1,195 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-bn: "Hind Siliguri", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-primary: #2563eb;
+  --color-heading: #0f172a;
+  --color-body: #475569;
+  --color-muted: #94a3b8;
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #06b6d4;
+}
+
+:root {
+  color-scheme: light;
+  --pn-bg-from: #f5f8ff;
+  --pn-bg-to: #eef2fb;
+  --pn-surface: #ffffff;
+  --pn-border: #eef0f7;
+  --pn-shadow: 0 8px 30px rgba(30, 41, 90, 0.08);
+  --pn-shadow-lg: 0 18px 48px rgba(30, 41, 90, 0.12);
+}
+
+.dark {
+  color-scheme: dark;
+  --pn-bg-from: #0b1120;
+  --pn-bg-to: #0f172a;
+  --pn-surface: #151f33;
+  --pn-border: #243049;
+  --pn-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+  --pn-shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: linear-gradient(160deg, var(--pn-bg-from) 0%, var(--pn-bg-to) 100%);
+    background-attachment: fixed;
+    color: #475569;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  html[lang="bn"] body {
+    font-family: var(--font-bn);
+  }
+
+  .dark body {
+    color: #cbd5e1;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: #0f172a;
+    text-wrap: balance;
+  }
+
+  .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
+    color: #f8fafc;
+  }
+}
+
+.pn-card {
+  background-color: var(--pn-surface);
+  border: 1px solid var(--pn-border);
+  border-radius: 24px;
+  box-shadow: var(--pn-shadow);
+}
+
+.pn-card-lg {
+  background-color: var(--pn-surface);
+  border: 1px solid var(--pn-border);
+  border-radius: 28px;
+  box-shadow: var(--pn-shadow-lg);
+}
+
+.pn-gradient-primary {
+  background: linear-gradient(135deg, #2b8cff 0%, #18dcff 100%);
+}
+
+.pn-gradient-primary-text {
+  background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.pn-gradient-sidebar-active {
+  background: linear-gradient(90deg, #5b2be0 0%, #ee1c7e 100%);
+  box-shadow: 0 10px 24px rgba(139, 44, 210, 0.32);
+}
+
+.pn-gradient-purple {
+  background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 100%);
+}
+
+.pn-gradient-blue {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+}
+
+.pn-gradient-teal {
+  background: linear-gradient(135deg, #14b8a6 0%, #06b6d4 100%);
+}
+
+.pn-gradient-orange {
+  background: linear-gradient(135deg, #f59e0b 0%, #fb923c 100%);
+}
+
+.pn-gradient-red {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+}
+
+.pn-gradient-green {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+}
+
+.pn-support-ring {
+  animation: pn-pulse-ring 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@keyframes pn-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes pn-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pn-animate-fade-up {
+  animation: pn-fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pn-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.pn-progress-bar {
+  transform-origin: left center;
+  animation: pn-progress-fill 2.1s linear forwards;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-pb {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pn-support-ring,
+  .pn-animate-fade-up,
+  .pn-progress-bar {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

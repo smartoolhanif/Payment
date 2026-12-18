@@ -1,0 +1,66 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+android {
+    namespace "com.paynest.verify"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.paynest.verify"
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+        resConfigs "en"
+        buildConfigField "String", "DEFAULT_SERVER_URL", "\"https://api.paynest.example/api/v1\""
+        buildConfigField "String", "PRIVACY_URL", "\"https://paynest.example/privacy\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            def ksFile = file("release.keystore")
+            if (ksFile.exists()) {
+                storeFile ksFile
+                storePassword System.getenv("PAYNEST_KS_PASS") ?: ""
+                keyAlias System.getenv("PAYNEST_KEY_ALIAS") ?: "paynest"
+                keyPassword System.getenv("PAYNEST_KEY_PASS") ?: ""
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            debuggable false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            signingConfig signingConfigs.release
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    packaging {
+        resources {
+            excludes += ["META-INF/**", "DebugProbesKt.bin", "**/*.kotlin_module"]
+        }
+    }
+}
+
+// Intentionally ZERO third-party dependencies to keep APK <= 500 KB.
+dependencies {
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PayNest",
+  "description": "SMS-based auto payment verification gateway for Bangladeshi mobile financial services (bKash, Nagad, Rocket, Upay).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

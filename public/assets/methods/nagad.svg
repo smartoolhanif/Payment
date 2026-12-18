@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 56" fill="none">
+  <rect x="2" y="2" width="156" height="52" rx="14" fill="#FFF4ED" stroke="#FDBA74" stroke-width="1.5"/>
+  <rect x="14" y="14" width="28" height="28" rx="9" fill="#EA580C"/>
+  <circle cx="28" cy="28" r="7" fill="#ffffff"/>
+  <circle cx="28" cy="28" r="3" fill="#EA580C"/>
+  <text x="52" y="34" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" fill="#C2410C">Nagad</text>
+</svg>

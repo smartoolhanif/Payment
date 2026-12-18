@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 56" fill="none">
+  <rect x="2" y="2" width="156" height="52" rx="14" fill="#FEFCE8" stroke="#FDE047" stroke-width="1.5"/>
+  <rect x="14" y="14" width="28" height="28" rx="9" fill="#CA8A04"/>
+  <path d="M28 19l8 9-8 9-8-9 8-9z" fill="#ffffff"/>
+  <path d="M28 24l3.5 4-3.5 4-3.5-4 3.5-4z" fill="#CA8A04"/>
+  <text x="50" y="34" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700" fill="#A16207">Binance</text>
+</svg>
