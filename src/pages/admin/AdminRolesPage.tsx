@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Plus, ShieldCheck, Trash2, UserPlus, XCircle } from 'lucide-react';
+import { Download, KeyRound, Plus, Save, ShieldCheck, Trash2, UserPlus, XCircle } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import toast from 'react-hot-toast';
 import {
   Badge,
@@ -13,11 +14,12 @@ import {
   Tabs,
   Td,
   Th,
+  Toggle,
 } from '../../components/ui';
 import { userHasPermission } from '../../config/permissions';
 import { api } from '../../services/api';
 import { useAppStore } from '../../store/useAppStore';
-import type { AdminSession, PermissionDef, RoleRecord, User } from '../../types';
+import type { AdminSecurityPolicy, AdminSession, AdminTotpSetup, PermissionDef, RoleRecord, User } from '../../types';
 import { downloadCsv } from '../../utils/csv';
 import { formatShortDate } from '../../utils/format';
 
@@ -47,17 +49,36 @@ export function AdminRolesPage() {
   const [suspendTarget, setSuspendTarget] = useState<User | null>(null);
   const [revokeSessionTarget, setRevokeSessionTarget] = useState<AdminSession | null>(null);
 
+  // 2FA & security policy state
+  const [totpSetup, setTotpSetup] = useState<AdminTotpSetup | null>(null);
+  const [totpCode, setTotpCode] = useState('');
+  const [totpEnabled, setTotpEnabled] = useState<boolean>(Boolean(currentUser?.twoFactorEnabled));
+  const [policy, setPolicy] = useState<AdminSecurityPolicy>({
+    enforce2faAdmins: false,
+    ipAllowlist: [],
+    minPasswordLength: 8,
+    requireSymbols: true,
+    sessionTtlHours: 24,
+  });
+  const [ipAllowlistText, setIpAllowlistText] = useState('');
+  const [savingPolicy, setSavingPolicy] = useState(false);
+
   const loadAll = async () => {
-    const [rList, pList, aList, sList] = await Promise.all([
+    const [rList, pList, aList, sList, secPol] = await Promise.all([
       api.adminGetRoles(),
       api.adminGetPermissions(),
       api.adminGetAdmins(),
       api.adminGetSessions(),
+      api.adminGetSecurityPolicy(),
     ]);
     setRoles(rList);
     setPermissions(pList);
     setAdmins(aList);
     setSessions(sList);
+    setPolicy(secPol);
+    setIpAllowlistText((secPol.ipAllowlist ?? []).join('\n'));
+    const me = aList.find((x) => x.id === currentUser?.id);
+    if (me) setTotpEnabled(Boolean(me.twoFactorEnabled));
   };
 
   useEffect(() => {
@@ -231,6 +252,7 @@ export function AdminRolesPage() {
           { id: 'staff', label: `Admin Staff (${admins.length})` },
           { id: 'roles', label: `Roles & Matrix (${roles.length})` },
           { id: 'sessions', label: `Sessions (${sessions.filter((s) => !s.revoked).length})` },
+          { id: 'security', label: '2FA & Security Policy' },
         ]}
         activeId={tab}
         onChange={setTab}
@@ -405,6 +427,191 @@ export function AdminRolesPage() {
             </tbody>
           </TableWrap>
         </Card>
+      )}
+
+      {tab === 'security' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <Card padding="lg" className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                My TOTP Two-Factor Auth
+              </h3>
+              <Badge tone={totpEnabled ? 'green' : 'orange'}>{totpEnabled ? 'Enabled' : 'Disabled'}</Badge>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Protect your admin account with Google Authenticator, Authy, or 1Password using RFC 6238 time-based codes.
+            </p>
+
+            {!totpEnabled && !totpSetup && (
+              <Button
+                size="md"
+                onClick={async () => {
+                  const setup = await api.adminGenerate2faSetup(currentUser?.email ?? 'admin@demo.com');
+                  setTotpSetup(setup);
+                  setTotpCode('');
+                }}
+              >
+                Set Up Authenticator App
+              </Button>
+            )}
+
+            {totpSetup && !totpEnabled && (
+              <div className="space-y-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div className="flex flex-col sm:flex-row items-center gap-4">
+                  <div className="p-3 bg-white rounded-xl border border-slate-200 shrink-0">
+                    <QRCodeSVG value={totpSetup.otpauthUrl} size={132} />
+                  </div>
+                  <div className="space-y-2 text-xs min-w-0">
+                    <p className="font-semibold text-slate-900 dark:text-white">Scan QR or enter secret manually:</p>
+                    <code className="block px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px] break-all">
+                      {totpSetup.secret}
+                    </code>
+                    <p className="text-slate-500">Save your backup recovery codes in a safe place:</p>
+                    <div className="grid grid-cols-2 gap-1 font-mono text-[10px] text-slate-700 dark:text-slate-300">
+                      {totpSetup.backupCodes.map((code) => (
+                        <span key={code} className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center">
+                          {code}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2 items-end">
+                  <Input
+                    label="6-digit verification code"
+                    placeholder="123456"
+                    maxLength={6}
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  />
+                  <Button
+                    size="md"
+                    onClick={async () => {
+                      if (totpCode.length !== 6) {
+                        toast.error('Enter the 6-digit code from your authenticator app');
+                        return;
+                      }
+                      await api.adminToggleUser2fa(currentUser!.id, true, currentUser!.name);
+                      setTotpEnabled(true);
+                      setTotpSetup(null);
+                      setTotpCode('');
+                      toast.success('2FA enabled on your admin account');
+                      await loadAll();
+                    }}
+                  >
+                    Verify &amp; Enable
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {totpEnabled && (
+              <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+                <p className="text-xs font-medium text-emerald-800 dark:text-emerald-200">
+                  Two-factor authentication is active on your account.
+                </p>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={async () => {
+                    await api.adminToggleUser2fa(currentUser!.id, false, currentUser!.name);
+                    setTotpEnabled(false);
+                    toast.success('2FA disabled');
+                    await loadAll();
+                  }}
+                >
+                  Disable
+                </Button>
+              </div>
+            )}
+          </Card>
+
+          <Card padding="lg" className="space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Admin Security Policy</h3>
+            <div className="space-y-4">
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+                <Toggle
+                  checked={policy.enforce2faAdmins}
+                  onChange={(checked) => setPolicy({ ...policy, enforce2faAdmins: checked })}
+                  label="Enforce 2FA for all admin staff"
+                  disabled={!canManage}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Min Password Length"
+                  type="number"
+                  min={8}
+                  max={32}
+                  value={policy.minPasswordLength}
+                  onChange={(e) => setPolicy({ ...policy, minPasswordLength: Number(e.target.value) })}
+                  disabled={!canManage}
+                />
+                <Input
+                  label="Session TTL (hours)"
+                  type="number"
+                  min={1}
+                  max={168}
+                  value={policy.sessionTtlHours}
+                  onChange={(e) => setPolicy({ ...policy, sessionTtlHours: Number(e.target.value) })}
+                  disabled={!canManage}
+                />
+              </div>
+
+              <Toggle
+                checked={policy.requireSymbols}
+                onChange={(checked) => setPolicy({ ...policy, requireSymbols: checked })}
+                label="Require symbols in staff passwords"
+                disabled={!canManage}
+              />
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
+                  Admin IP Allow-List (one IP or CIDR per line; leave empty to allow all)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder={'103.145.72.10\n192.168.1.0/24'}
+                  value={ipAllowlistText}
+                  onChange={(e) => setIpAllowlistText(e.target.value)}
+                  disabled={!canManage}
+                  className="w-full font-mono text-xs rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 px-4 py-3 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-4 focus:border-blue-500 focus:ring-blue-500/15 disabled:opacity-60"
+                />
+              </div>
+
+              {canManage && (
+                <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <Button
+                    size="md"
+                    loading={savingPolicy}
+                    leftIcon={<Save className="h-4 w-4" />}
+                    onClick={async () => {
+                      setSavingPolicy(true);
+                      try {
+                        const list = ipAllowlistText
+                          .split('\n')
+                          .map((line) => line.trim())
+                          .filter(Boolean);
+                        await api.adminSaveSecurityPolicy({ ...policy, ipAllowlist: list }, currentUser!.name);
+                        setPolicy((p) => ({ ...p, ipAllowlist: list }));
+                        toast.success('Admin security policy updated');
+                      } catch {
+                        toast.error('Failed to save policy');
+                      } finally {
+                        setSavingPolicy(false);
+                      }
+                    }}
+                  >
+                    Save Policy
+                  </Button>
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
       )}
 
       {/* Create / Edit Role Modal with Checkbox Matrix */}

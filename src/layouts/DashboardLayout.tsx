@@ -20,6 +20,7 @@ import {
   Store,
   Sun,
   User as UserIcon,
+  ShieldAlert,
   Wallet,
   X,
 } from 'lucide-react';
@@ -42,6 +43,8 @@ interface NavEntry {
 export function DashboardLayout() {
   const { lang, t } = useT();
   const user = useAppStore((s) => s.user);
+  const impersonator = useAppStore((s) => s.impersonator);
+  const stopImpersonation = useAppStore((s) => s.stopImpersonation);
   const logout = useAppStore((s) => s.logout);
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
@@ -263,6 +266,27 @@ export function DashboardLayout() {
       )}
 
       <div className="flex-1 lg:pl-[280px] min-w-0 flex flex-col">
+        {impersonator && (
+          <div className="sticky top-0 z-30 bg-amber-500 text-amber-950 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold shadow-sm">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                You are impersonating {user?.name} ({user?.email})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                stopImpersonation();
+                toast.success('Returned to Admin panel');
+                navigate('/admin/users');
+              }}
+              className="px-3 py-1 rounded-lg bg-amber-950 text-amber-50 hover:bg-amber-900 text-xs font-bold transition cursor-pointer shrink-0"
+            >
+              Return to Admin
+            </button>
+          </div>
+        )}
         <header className="sticky top-0 z-20 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
             <button

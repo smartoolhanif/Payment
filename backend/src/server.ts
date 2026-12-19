@@ -6,6 +6,8 @@ import rateLimit from 'express-rate-limit';
 import { openDatabase } from '../db/index.js';
 import { env } from './config/env.js';
 import { buildApiRouter } from './routes/index.js';
+import { buildPublicSeoRouter } from './routes/adminPhaseE.js';
+import { createSeoPrerenderMiddleware } from './middleware/seoPrerender.js';
 
 const db = openDatabase(env.databasePath);
 const app = express();
@@ -40,6 +42,8 @@ app.use(
   }),
 );
 
+app.use(createSeoPrerenderMiddleware(db));
+app.use('/', buildPublicSeoRouter(db));
 app.use('/api/v1', buildApiRouter(db));
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

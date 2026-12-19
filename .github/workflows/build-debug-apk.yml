@@ -1,0 +1,112 @@
+name: Build Debug APKs (Quick Test Only)
+
+# NOTE: Debug APKs are signed with an auto-generated debug key and are ONLY for
+# quick testing. They CANNOT be updated by release APKs (and vice versa) — you
+# must uninstall a debug APK before installing a signed release APK.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Test version name (e.g., 1.0.0-debug)"
+        required: false
+        default: "1.0.0-debug"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug:
+    name: Build Unsigned/Debug Test APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack android-app.zip if present & detect project root
+        id: proj
+        run: |
+          set -euo pipefail
+          if [ -f "android-app.zip" ] && [ ! -d "android-app" ]; then
+            echo "Found android-app.zip — extracting..."
+            unzip -q android-app.zip -d .
+          fi
+
+          PROJ_ROOT=""
+          if [ -f "android-app/settings.gradle" ] || [ -f "android-app/settings.gradle.kts" ]; then
+            PROJ_ROOT="android-app"
+          elif [ -f "settings.gradle" ] || [ -f "settings.gradle.kts" ]; then
+            PROJ_ROOT="."
+          else
+            FOUND=$(find . -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1 || true)
+            if [ -n "$FOUND" ]; then
+              PROJ_ROOT="$(dirname "$FOUND")"
+            fi
+          fi
+
+          if [ -z "$PROJ_ROOT" ]; then
+            echo "::error::Could not find Android project root (settings.gradle / settings.gradle.kts)."
+            exit 1
+          fi
+          PROJ_ROOT="${PROJ_ROOT#./}"
+          echo "root=$PROJ_ROOT" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components (API 34 + build-tools)
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Gradle 8.x
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Ensure Gradle wrapper exists
+        working-directory: ${{ steps.proj.outputs.root }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "./gradlew" ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
+          chmod +x ./gradlew
+
+      - name: Build debug APKs (user & admin)
+        working-directory: ${{ steps.proj.outputs.root }}
+        env:
+          VER_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          ./gradlew clean assembleUserDebug assembleAdminDebug \
+            -PversionName="$VER_NAME" \
+            --no-daemon
+
+      - name: Rename and stage debug APKs
+        env:
+          PROJ_ROOT: ${{ steps.proj.outputs.root }}
+        run: |
+          set -euo pipefail
+          mkdir -p debug-out
+          cp "$PROJ_ROOT/app/build/outputs/apk/user/debug/app-user-debug.apk" debug-out/PayNestVerify-user-debug.apk
+          cp "$PROJ_ROOT/app/build/outputs/apk/admin/debug/app-admin-debug.apk" debug-out/PayNestAdmin-admin-debug.apk
+          ls -lh debug-out/
+
+      - name: Upload debug APKs as artifacts (7-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: paynest-debug-apks
+          path: debug-out/*.apk
+          retention-days: 7
+          if-no-files-found: error

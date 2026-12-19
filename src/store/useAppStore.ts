@@ -5,6 +5,7 @@ import type { Language, SiteSettings, ThemeMode, User } from '../types';
 const LANG_KEY = 'paynest_lang';
 const THEME_KEY = 'paynest_theme';
 const SESSION_KEY = 'paynest_session';
+const IMPERSONATOR_KEY = 'paynest_impersonator';
 
 function readInitialLang(): Language {
   try {
@@ -37,6 +38,16 @@ function readInitialUser(): User | null {
   }
 }
 
+function readInitialImpersonator(): User | null {
+  try {
+    const raw = sessionStorage.getItem(IMPERSONATOR_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as User;
+  } catch {
+    return null;
+  }
+}
+
 export function applyDomTheme(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
   document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -51,6 +62,7 @@ interface AppState {
   lang: Language;
   theme: ThemeMode;
   user: User | null;
+  impersonator: User | null;
   sidebarOpen: boolean;
   settings: SiteSettings;
   setLang: (lang: Language) => void;
@@ -58,6 +70,8 @@ interface AppState {
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   setUser: (user: User | null, token?: string) => void;
+  startImpersonation: (target: User) => void;
+  stopImpersonation: () => void;
   logout: () => void;
   setSidebarOpen: (open: boolean) => void;
   setSettings: (settings: SiteSettings) => void;
@@ -68,10 +82,11 @@ const initialTheme = readInitialTheme();
 applyDomTheme(initialTheme);
 applyDomLang(initialLang);
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   lang: initialLang,
   theme: initialTheme,
   user: readInitialUser(),
+  impersonator: readInitialImpersonator(),
   sidebarOpen: false,
   settings: {
     brandName: BRAND_CONFIG.name,
@@ -134,13 +149,36 @@ export const useAppStore = create<AppState>((set) => ({
     }
     set({ user });
   },
-  logout: () => {
+  startImpersonation: (target) => {
+    const current = get().impersonator ?? get().user;
+    if (!current) return;
     try {
-      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.setItem(IMPERSONATOR_KEY, JSON.stringify(current));
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ user: target, token: 'impersonated' }));
     } catch {
       // ignore
     }
-    set({ user: null, sidebarOpen: false });
+    set({ impersonator: current, user: target, sidebarOpen: false });
+  },
+  stopImpersonation: () => {
+    const original = get().impersonator;
+    if (!original) return;
+    try {
+      sessionStorage.removeItem(IMPERSONATOR_KEY);
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ user: original, token: 'restored-admin' }));
+    } catch {
+      // ignore
+    }
+    set({ user: original, impersonator: null, sidebarOpen: false });
+  },
+  logout: () => {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(IMPERSONATOR_KEY);
+    } catch {
+      // ignore
+    }
+    set({ user: null, impersonator: null, sidebarOpen: false });
   },
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   setSettings: (settings) => set({ settings }),

@@ -3,24 +3,46 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Activity,
   Ban,
+  BarChart3,
   Bell,
+  BookOpen,
+  Clock,
   Crown,
+  Database,
   FileCode2,
+  FileText,
+  Globe,
+  HeartPulse,
+  HelpCircle,
   History,
+  Landmark,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
+  Mail,
+  Megaphone,
   Menu,
+  MessageCircle,
   MessageSquareText,
   Moon,
+  MonitorSmartphone,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Repeat,
   Search,
+  Send,
   Settings,
+  Share2,
+  ShieldAlert,
+  ShieldBan,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
   Sun,
+  TicketPercent,
   Users,
+  Webhook,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -49,18 +71,26 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: 'OVERVIEW',
     items: [
       { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard.view', end: true },
+      { to: '/admin/analytics', label: 'Analytics & Reports', icon: BarChart3, permission: 'analytics.view' },
+      { to: '/admin/health', label: 'System Health', icon: HeartPulse, permission: 'health.view' },
     ],
   },
   {
     label: 'USERS & PLANS',
     items: [
       { to: '/admin/users', label: 'Users', icon: Users, permission: 'users.view' },
-      { to: '/admin/plans', label: 'Plans & Orders', icon: Crown, permission: 'plans.view' },
+      { to: '/admin/subscriptions', label: 'Subscriptions', icon: Repeat, permission: 'plans.view' },
+      { to: '/admin/plans', label: 'Plans', icon: Crown, permission: 'plans.view' },
+      { to: '/admin/plan-orders', label: 'Plan Orders', icon: ShoppingBag, permission: 'orders.review' },
+      { to: '/admin/coupons', label: 'Coupons', icon: TicketPercent, permission: 'coupons.manage' },
+      { to: '/admin/affiliates', label: 'Affiliates', icon: Share2, permission: 'affiliates.manage' },
     ],
   },
   {
     label: 'PAYMENTS',
     items: [
+      { to: '/admin/gateway', label: 'Platform Gateway', icon: Landmark, permission: 'gateway.view' },
+      { to: '/admin/invoices', label: 'Platform Invoices', icon: FileText, permission: 'orders.review' },
       { to: '/admin/sms', label: 'Payments & SMS', icon: MessageSquareText, permission: 'payments.view' },
       { to: '/admin/blocked', label: 'Blocked TrxID', icon: Ban, permission: 'blocked.manage' },
     ],
@@ -68,22 +98,48 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     label: 'DEVICES',
     items: [
+      { to: '/admin/devices', label: 'Devices Monitor', icon: MonitorSmartphone, permission: 'devices.view' },
       { to: '/admin/releases', label: 'App Releases', icon: Smartphone, permission: 'releases.manage' },
     ],
   },
   {
     label: 'SECURITY',
     items: [
+      { to: '/admin/fraud', label: 'Fraud & Risk', icon: ShieldAlert, permission: 'fraud.manage' },
+      { to: '/admin/blocklist', label: 'Blocklist', icon: ShieldBan, permission: 'blocklist.manage' },
       { to: '/admin/roles', label: 'Admins & Roles', icon: ShieldCheck, permission: 'roles.view' },
       { to: '/admin/audit', label: 'Audit Logs', icon: Activity, permission: 'audit.view' },
       { to: '/admin/login-history', label: 'Login History', icon: History, permission: 'login_history.view' },
     ],
   },
   {
+    label: 'MARKETING',
+    items: [
+      { to: '/admin/seo', label: 'SEO Tools', icon: Globe, permission: 'seo.view' },
+      { to: '/admin/blogs', label: 'Blogs', icon: BookOpen, permission: 'content.edit' },
+      { to: '/admin/content', label: 'Pages & Content', icon: FileText, permission: 'content.edit' },
+      { to: '/admin/announcements', label: 'Announcements', icon: Megaphone, permission: 'campaigns.manage' },
+      { to: '/admin/campaigns', label: 'Campaigns', icon: Send, permission: 'campaigns.manage' },
+      { to: '/admin/notifications', label: 'Notifications', icon: Bell, permission: 'campaigns.manage' },
+    ],
+  },
+  {
+    label: 'SUPPORT',
+    items: [
+      { to: '/admin/tickets', label: 'Tickets', icon: LifeBuoy, permission: 'tickets.manage' },
+      { to: '/admin/live-chat', label: 'Live Chat', icon: MessageCircle, permission: 'tickets.manage' },
+      { to: '/admin/faqs', label: 'FAQ & Testimonials', icon: HelpCircle, permission: 'content.edit' },
+    ],
+  },
+  {
     label: 'SYSTEM',
     items: [
       { to: '/admin/settings', label: 'Settings', icon: Settings, permission: 'settings.view' },
+      { to: '/admin/templates', label: 'Email Templates', icon: Mail, permission: 'templates.manage' },
       { to: '/admin/parser', label: 'Parser Rules', icon: FileCode2, permission: 'parser.manage' },
+      { to: '/admin/cron', label: 'Cron Jobs', icon: Clock, permission: 'cron.manage' },
+      { to: '/admin/backups', label: 'Backups', icon: Database, permission: 'backups.manage' },
+      { to: '/admin/webhooks', label: 'Webhook Monitor', icon: Webhook, permission: 'webhooks.manage' },
     ],
   },
 ];
@@ -332,7 +388,7 @@ export function AdminLayout() {
                               type="button"
                               onClick={() => {
                                 setSearchOpen(false);
-                                navigate('/admin/users');
+                                navigate(`/admin/users/${u.id}`);
                               }}
                               className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 cursor-pointer"
                             >

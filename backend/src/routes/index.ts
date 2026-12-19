@@ -15,7 +15,15 @@ import {
   requireDeviceAuth,
 } from '../middleware/auth.js';
 import { maskTrx, randomKey, sha256Hex } from '../utils/crypto.js';
+import { enforcePlanLimits } from '../middleware/entitlements.js';
 import { buildAdminPhaseARouter } from './adminPhaseA.js';
+import { buildAdminPhaseBRouter } from './adminPhaseB.js';
+import { buildAdminPhaseCRouter } from './adminPhaseC.js';
+import { buildAdminPhaseDRouter } from './adminPhaseD.js';
+import { buildAdminPhaseERouter, buildPublicSeoRouter } from './adminPhaseE.js';
+import { buildAdminPhaseFRouter } from './adminPhaseF.js';
+import { buildAdminPhaseGRouter, isValueBlocked } from './adminPhaseG.js';
+import { buildBillingRouter } from './billing.js';
 
 export function buildApiRouter(db: DbInstance): Router {
   const router = Router();
@@ -37,6 +45,13 @@ export function buildApiRouter(db: DbInstance): Router {
       .safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message ?? 'Invalid input.' } });
+      return;
+    }
+
+    const regIp = req.ip || req.socket?.remoteAddress || 'unknown';
+    const regBlock = isValueBlocked(db, { ip: regIp, email: parsed.data.email, phone: parsed.data.phone });
+    if (regBlock.blocked) {
+      res.status(403).json({ error: { code: 'BLOCKED', message: 'Registration blocked by security policy.' } });
       return;
     }
 
@@ -79,6 +94,16 @@ export function buildApiRouter(db: DbInstance): Router {
 
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     const ua = String(req.headers['user-agent'] ?? '').slice(0, 120);
+
+    const loginBlock = isValueBlocked(db, { ip, email: parsed.data.email });
+    if (loginBlock.blocked) {
+      db.prepare(
+        `INSERT INTO login_history (id, user_id, email, role, ip_address, device, location, status, reason)
+         VALUES (?, ?, ?, ?, ?, ?, 'Unknown', 'blocked', ?)`,
+      ).run(`lh_${Date.now()}_${Math.floor(Math.random() * 1000)}`, user?.id ?? null, parsed.data.email.toLowerCase(), user?.role ?? 'user', ip, ua, `blocklist:${loginBlock.match?.type ?? 'match'}`);
+      res.status(403).json({ error: { code: 'BLOCKED', message: 'Sign-in blocked by security policy.' } });
+      return;
+    }
 
     if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) {
       db.prepare(
@@ -135,7 +160,7 @@ export function buildApiRouter(db: DbInstance): Router {
   });
 
   // --- Public Merchant API (X-Brand-Key) ---
-  router.post('/invoices', requireBrandKey(db), (req, res) => {
+  router.post('/invoices', requireBrandKey(db), enforcePlanLimits(db, 'invoices'), (req, res) => {
     const schema = z.object({
       amount: z.number().positive(),
       currency: z.enum(['BDT', 'USD']).default('BDT'),
@@ -217,6 +242,34 @@ export function buildApiRouter(db: DbInstance): Router {
     });
 
     if (result.ok && result.invoiceId) {
+      // Dog-fooded platform gateway: if invoice belongs to system brand, auto-activate plan order
+      const invRow = db
+        .prepare(
+          `SELECT i.public_id, i.order_id, b.is_system
+           FROM invoices i JOIN brands b ON b.id = i.brand_id
+           WHERE i.id = ? LIMIT 1`,
+        )
+        .get(result.invoiceId) as { public_id: string; order_id: string | null; is_system: number } | undefined;
+      if (invRow?.is_system && invRow.order_id) {
+        const order = db.prepare('SELECT id, user_id, plan_id, amount_bdt FROM plan_orders WHERE id = ? LIMIT 1').get(invRow.order_id) as
+          | { id: string; user_id: string; plan_id: string; amount_bdt: number }
+          | undefined;
+        if (order) {
+          const plan = db.prepare('SELECT id, duration_days, billing_cycle FROM plans WHERE id = ? LIMIT 1').get(order.plan_id) as
+            | { id: string; duration_days: number; billing_cycle: string }
+            | undefined;
+          if (plan) {
+            const expiresAt = new Date(Date.now() + (plan.duration_days || 30) * 86400000).toISOString();
+            db.prepare('UPDATE plan_orders SET status = \'paid\', trx_id = ? WHERE id = ?').run(parsed.data.trx_id.toUpperCase(), order.id);
+            db.prepare('UPDATE platform_invoices SET status = \'paid\', paid_at = datetime(\'now\') WHERE order_id = ?').run(order.id);
+            db.prepare('UPDATE users SET plan_id = ?, plan_expires_at = ? WHERE id = ?').run(plan.id, expiresAt, order.user_id);
+            db.prepare(
+              `INSERT INTO subscriptions (id, user_id, plan_id, starts_at, expires_at, amount_paid, source, status)
+               VALUES (?, ?, ?, datetime('now'), ?, ?, 'self_purchase', ?)`,
+            ).run(`sub_${Date.now()}`, order.user_id, plan.id, expiresAt, order.amount_bdt, plan.billing_cycle === 'trial' ? 'trial' : 'active');
+          }
+        }
+      }
       void dispatchWebhook(db, result.invoiceId);
     }
 
@@ -302,7 +355,7 @@ export function buildApiRouter(db: DbInstance): Router {
     res.json(rows);
   });
 
-  router.post('/brands', requireCookieAuth, csrfOriginCheck, (req, res) => {
+  router.post('/brands', requireCookieAuth, csrfOriginCheck, enforcePlanLimits(db, 'brands'), (req, res) => {
     const parsed = z.object({ name: z.string().min(2).max(80), website_url: z.string().optional(), webhook_url: z.string().optional() }).safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Brand name is required.' } });
@@ -327,7 +380,15 @@ export function buildApiRouter(db: DbInstance): Router {
     res.json({ usersCount, invoicesCount, activeDevices });
   });
 
+  router.use('/billing', buildBillingRouter(db));
   router.use('/admin', buildAdminPhaseARouter(db));
+  router.use('/admin', buildAdminPhaseBRouter(db));
+  router.use('/seo', buildPublicSeoRouter(db));
+  router.use('/admin', buildAdminPhaseCRouter(db));
+  router.use('/admin', buildAdminPhaseDRouter(db));
+  router.use('/admin', buildAdminPhaseERouter(db));
+  router.use('/admin', buildAdminPhaseFRouter(db));
+  router.use('/admin', buildAdminPhaseGRouter(db));
 
   return router;
 }

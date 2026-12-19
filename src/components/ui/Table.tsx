@@ -9,6 +9,24 @@ export function TableWrap({ children, className }: { children: React.ReactNode; 
   );
 }
 
+export const Table = TableWrap;
+
+export function THead({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <thead className={className}>{children}</thead>;
+}
+
+export function TBody({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <tbody className={className}>{children}</tbody>;
+}
+
+export function Tr({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <tr className={classNames('hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors', className)}>
+      {children}
+    </tr>
+  );
+}
+
 export function Th({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <th
