@@ -1,45 +1,114 @@
-# PayNest Dual-Flavor Android Forwarder Build Guide
+# PayNest Verify — Android Companion App Build Guide
 
-Minimal native Kotlin Android project with **zero third-party dependencies** (signed release APK stays well under **500 KB**).
+A minimal native Kotlin Android app (`com.paynest.verify`) built with **zero third-party dependencies** (no AndroidX, AppCompat, Material, Compose, OkHttp, Gson, or coroutines). With R8 full-mode minification, resource shrinking, and a vector-only launcher icon, the signed release APK stays well under **500 KB** (typically **~120–320 KB**).
 
-## Product Flavors
-| Flavor | Application ID | App Name | API Prefix | Distribution |
-| --- | --- | --- | --- | --- |
-| `user` | `com.paynest.verify` | PayNest Verify | `/api/v1/device` | Public (`public_html/downloads/`) |
-| `admin` | `com.paynest.admin` | PayNest Admin | `/api/v1/admin-device` | Private (`paynest_private/storage/private_apks/`, requires `app.download_admin`) |
+---
 
 ## Prerequisites
-- **JDK 17** (`java`, `keytool`)
-- **Android SDK** Platform API 34 (`compileSdk 34`, `minSdk 23`)
-- **Gradle 8.x** (or open `android-app/` in Android Studio to generate `./gradlew`)
 
-## 1. Generate Signing Keystore
-```bash
-cd android-app
-./generate-keystore.sh     # Windows: generate-keystore.bat
+- **JDK 17** (`java -version` and `keytool` available on `PATH`)
+- **Android SDK** with Build-Tools and **Platform API 34** (`compileSdk 34`, `minSdk 23`)
+- **Gradle 8.x** (or open `/android-app` in Android Studio to generate the wrapper `./gradlew`)
+
+---
+
+## 1. Configure Production URLs
+
+Edit `/android-app/app/build.gradle` inside `defaultConfig`:
+
+```gradle
+buildConfigField "String", "DEFAULT_SERVER_URL", "\"https://api.yourdomain.com/api/v1\""
+buildConfigField "String", "PRIVACY_URL", "\"https://yourdomain.com/privacy\""
 ```
-Creates `app/release.keystore` (gitignored — back it up offline!).
 
-## 2. Build Both Signed Release APKs
+HTTPS is strictly enforced (`android:usesCleartextTraffic="false"` in `AndroidManifest.xml`).
+
+---
+
+## 2. Generate Release Keystore
+
+Run the helper script from `/android-app`:
+
+```bash
+chmod +x generate-keystore.sh
+./generate-keystore.sh
+```
+
+This creates `app/release.keystore` (RSA 2048-bit, 10,000-day validity). Back it up securely and **never commit it to Git**.
+
+---
+
+## 3. Build Signed Release APK
+
+Export the keystore credentials and run Gradle:
+
 ```bash
 export PAYNEST_KEY_ALIAS="paynest"
-export PAYNEST_KS_PASS="your-strong-password"
-./build-release.sh         # Windows: build-release.bat
+export PAYNEST_KS_PASS="your-strong-keystore-password"
+
+# Using Gradle wrapper (or `gradle assembleRelease` if installed globally)
+./gradlew assembleRelease
 ```
-Outputs in `../release-apks/`:
-- `paynest-user-release.apk`
-- `paynest-admin-release.apk`
-- `SHA256SUMS.txt`
 
-## 3. Security & Signing Contract
-- **Whitelist-only SMS reading:** `SmsReceiver` checks incoming senders against the server-synced whitelist (`bKash, 16247, NAGAD, 16167, 16216, ROCKET, Upay, 16268, BINANCE`). Personal messages and OTP codes are dropped locally.
-- **Canonical HMAC-SHA256:** Every request after pairing includes `X-Device-Key`, `X-Timestamp`, `X-Nonce`, and `X-Signature` computed over:
-  ```text
-  METHOD\nPATH\nTIMESTAMP\nNONCE\nBODY
-  ```
-- **Offline SQLite queue:** Deduplicated via SHA-256 hash and flushed via `JobScheduler` with exponential backoff and `BOOT_COMPLETED` recovery.
-- **HTTPS enforced:** `android:usesCleartextTraffic="false"` and `android:allowBackup="false"`.
-- **One-tap wipe:** **Stop and Delete Data** cancels scheduled jobs and clears all prefs/SQLite rows.
+Output APK location:
 
-## 4. Battery Optimization Tip
-On Xiaomi/MIUI, Oppo, Realme, Vivo, and Samsung devices, tap **Battery & Autostart Help** inside the app and set battery restriction to **No restrictions** / enable **Autostart** so background SMS forwarding stays reliable.
+```text
+app/build/outputs/apk/release/app-release.apk
+```
+
+Verify APK size and signature:
+
+```bash
+ls -lh app/build/outputs/apk/release/app-release.apk
+apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+```
+
+Compute SHA-256 checksum (enter this in **Admin → App Release** so merchants can verify downloads):
+
+```bash
+sha256sum app/build/outputs/apk/release/app-release.apk
+```
+
+---
+
+## 4. Upload to PayNest Admin
+
+1. Host the signed APK over HTTPS (e.g., `/downloads/paynest-verify-1.0.0.apk`).
+2. Open **Admin → App Release** in the PayNest web dashboard.
+3. Update `version`, `min_version`, `download_url`, `sha256`, `size_kb`, and changelog.
+4. Merchants can download the latest APK directly from **Dashboard → Devices**.
+
+---
+
+## 5. Privacy & Security Guarantee
+
+- **Whitelist-only SMS reading:** `SmsReceiver` checks every incoming SMS sender against the server-synced whitelist (defaults: `bKash, NAGAD, 16216, Upay`). Personal messages, OTP codes, and non-whitelisted senders are dropped locally and **never** stored or uploaded.
+- **OS-level spoof protection:** `SmsReceiver` requires `android.permission.BROADCAST_SMS` so third-party apps cannot inject fake SMS broadcasts.
+- **HMAC-SHA256 signing:** Every request includes `X-Device-Key`, `X-Timestamp`, `X-Nonce`, and `X-Signature` (`HMAC_SHA256(body + timestamp, secret)`).
+- **Zero backups:** `android:allowBackup="false"` prevents credentials or queued SMS from leaving the device via cloud backups.
+- **One-tap wipe:** The **Stop and delete data** button cancels all scheduled `JobScheduler` jobs, wipes SQLite queue/history, and clears `SharedPreferences`.
+
+---
+
+## 6. Device Setup & Troubleshooting
+
+### Xiaomi / MIUI / Redmi / Poco
+1. Open **Settings → Apps → Permissions → Autostart** and enable **PayNest Verify**.
+2. Open **App Info → Battery saver** and select **No restrictions**.
+3. Lock the app in the Recents screen (optional, helpful on aggressive ROMs).
+
+### Oppo / Realme / Vivo / Samsung
+- Disable battery optimization for **PayNest Verify** (use the **Battery & Autostart help** button inside the app).
+- Allow **Background activity** / **Auto-launch** under App Battery settings.
+
+### Dual SIM Phones
+- `SmsReceiver` captures the `subscription` / `slot` extra when present (`0` = SIM 1, `1` = SIM 2) and sends `sim_slot` to the server.
+- Confirm the SIM slot assigned in **Dashboard → Wallets** matches the SIM receiving payment SMS.
+
+### Offline Queue Behavior
+- Incoming matched SMS are hashed (`SHA-256`) and saved in a local SQLite queue (`paynest_queue.db`) before upload.
+- Uploads trigger immediately via `JobScheduler` (`NETWORK_TYPE_ANY`), whenever connectivity returns (`NetworkCallback`), every 15 minutes periodically, and after phone reboot (`BOOT_COMPLETED`).
+- Exponential backoff retries failed uploads until acknowledged by the server.
+
+### Version Update Prompt
+- If the server returns a `release.min_version` higher than the installed `BuildConfig.VERSION_NAME`, the status screen displays an update banner prompting the merchant to install the newest APK.

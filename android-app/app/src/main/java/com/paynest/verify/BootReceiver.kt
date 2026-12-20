@@ -6,9 +6,11 @@ import android.content.Intent
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED && ApiClient.isPaired(context)) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val cfg = Config(context)
+        if (cfg.consentAccepted && cfg.enabled && cfg.deviceKey.isNotEmpty()) {
             SyncJobService.schedulePeriodic(context)
-            SyncJobService.scheduleImmediate(context)
+            SyncJobService.scheduleNow(context)
         }
     }
 }

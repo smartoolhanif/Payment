@@ -12,13 +12,8 @@ require_once PAYNEST_BASE_PATH . '/bootstrap.php';
 use App\Core\Crypto;
 use App\Core\Jwt;
 use App\Core\Validator;
-use App\Http\Controllers\BillingController;
-use App\Http\Controllers\SeoController;
-use App\Http\Middleware\EntitlementMiddleware;
-use App\Services\CronService;
 use App\Services\MatchingEngine;
 use App\Services\SmsParser;
-use App\Services\TotpService;
 use App\Services\WebhookDispatcher;
 
 $passed = 0;
@@ -199,31 +194,6 @@ assertSame(null, Jwt::decode($jwt, 'wrong_secret'), 'JWT: Rejects invalid secret
 assertTrue(!Validator::isSafeExternalUrl('http://127.0.0.1/hook'), 'SSRF Guard: Blocks loopback IP');
 assertTrue(!Validator::isSafeExternalUrl('http://192.168.1.10/hook'), 'SSRF Guard: Blocks private LAN IP');
 assertTrue(!Validator::isSafeExternalUrl('file:///etc/passwd'), 'SSRF Guard: Blocks non-HTTP scheme');
-
-// ---- 4. Session 2 Tests: Entitlements, Coupons, TOTP, Backup Escaping, Bot UA ----
-
-$planSample = ['max_brands' => 3, 'max_devices' => 3, 'max_wallets' => 8, 'max_monthly_payments' => 5000, 'max_payment_links' => 50];
-assertSame(3, EntitlementMiddleware::limitFor($planSample, [], 'brands'), 'Entitlement: Default plan brand limit');
-assertSame(10, EntitlementMiddleware::limitFor($planSample, ['max_brands' => 10], 'brands'), 'Entitlement: Override max_brands applied');
-assertSame(5000, EntitlementMiddleware::limitFor($planSample, [], 'monthly_payments'), 'Entitlement: Default monthly payment limit');
-
-assertSame(100.0, BillingController::calculateDiscount(['type' => 'percent', 'value' => 20], 500.0), 'Coupon: 20% off 500 = 100');
-assertSame(75.0, BillingController::calculateDiscount(['type' => 'percent', 'value' => 50, 'max_discount' => 75], 500.0), 'Coupon: Max discount cap enforced');
-assertSame(500.0, BillingController::calculateDiscount(['type' => 'fixed', 'value' => 999], 500.0), 'Coupon: Fixed discount capped at subtotal');
-
-$secret = TotpService::generateSecret();
-$fixedTs = 1734600000;
-$code = TotpService::codeForTimestamp($secret, $fixedTs);
-assertTrue(strlen($code) === 6 && TotpService::verify($secret, $code, 1, $fixedTs), 'TOTP: Valid 6-digit code verifies');
-assertTrue(!TotpService::verify($secret, '000000', 0, $fixedTs) || $code === '000000', 'TOTP: Rejects wrong code');
-assertTrue(str_starts_with(TotpService::otpauthUri('PayNest', 'admin@example.com', $secret), 'otpauth://totp/'), 'TOTP: Generates valid otpauth URI');
-
-$insertSql = CronService::buildInsertSql('`users`', ['id' => 'u1', 'name' => "O'Brien", 'note' => null], static fn (mixed $v): string => $v === null ? 'NULL' : "'" . addslashes((string) $v) . "'");
-assertSame("INSERT INTO `users` (`id`, `name`, `note`) VALUES ('u1', 'O\\'Brien', NULL);", $insertSql, 'Backup SQL: Safely quotes strings and NULLs');
-
-assertTrue(SeoController::isBotUserAgent('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'), 'SEO Bot: Detects Googlebot');
-assertTrue(SeoController::isBotUserAgent('WhatsApp/2.23.20 A'), 'SEO Bot: Detects WhatsApp preview bot');
-assertTrue(!SeoController::isBotUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0'), 'SEO Bot: Does not treat Chrome as bot');
 
 echo "\nResults: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

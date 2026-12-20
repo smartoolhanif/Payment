@@ -25,9 +25,6 @@ ServerSignature Off
     # Allow direct static downloads (public User APK only; admin APK stays outside public_html)
     RewriteRule ^downloads(/.*)?$ - [L]
 
-    # Dynamic SEO sitemap & robots served by PHP API
-    RewriteRule ^(sitemap\.xml|robots\.txt)$ api/index.php [L,QSA]
-
     # Route all API requests to public/api/index.php
     RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
 
@@ -35,11 +32,6 @@ ServerSignature Off
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
-
-    # Bot/Crawler prerender for public pages (excluding /app and /admin)
-    RewriteCond %{HTTP_USER_AGENT} (googlebot|bingbot|yandex|baiduspider|facebookexternalhit|twitterbot|rogerbot|linkedinbot|embedly|slackbot|whatsapp|telegrambot|discordbot) [NC]
-    RewriteCond %{REQUEST_URI} !^/(app|admin|api|install|downloads)(/|$) [NC]
-    RewriteRule ^ render.php [L]
 
     # SPA fallback to React index.html
     RewriteRule ^ index.html [L]

@@ -3,58 +3,19 @@ plugins {
     id "org.jetbrains.kotlin.android"
 }
 
-def keystorePropsFile = rootProject.file("keystore.properties")
-def keystoreProps = new Properties()
-if (keystorePropsFile.exists()) {
-    keystorePropsFile.withInputStream { stream ->
-        keystoreProps.load(stream)
-    }
-}
-
-def resolveVersionName = {
-    if (project.hasProperty("versionName") && project.property("versionName").toString().trim()) {
-        return project.property("versionName").toString().trim()
-    }
-    return "1.0.0"
-}
-
-def resolveVersionCode = {
-    if (project.hasProperty("versionCode") && project.property("versionCode").toString().trim()) {
-        return project.property("versionCode").toString().trim().toInteger()
-    }
-    return 1
-}
-
 android {
     namespace "com.paynest.verify"
     compileSdk 34
 
     defaultConfig {
+        applicationId "com.paynest.verify"
         minSdk 23
         targetSdk 34
-        versionCode resolveVersionCode()
-        versionName resolveVersionName()
+        versionCode 1
+        versionName "1.0.0"
         resConfigs "en"
-        buildConfigField "String", "DEFAULT_SERVER_URL", "\"https://payment.hanifyt.shop/api/v1\""
-        buildConfigField "String", "PRIVACY_URL", "\"https://payment.hanifyt.shop/privacy\""
-    }
-
-    flavorDimensions += "track"
-    productFlavors {
-        user {
-            dimension "track"
-            applicationId "com.paynest.verify"
-            resValue "string", "app_name", "PayNest Verify"
-            buildConfigField "String", "TRACK", "\"user\""
-            buildConfigField "String", "API_PREFIX", "\"/device\""
-        }
-        admin {
-            dimension "track"
-            applicationId "com.paynest.admin"
-            resValue "string", "app_name", "PayNest Admin"
-            buildConfigField "String", "TRACK", "\"admin\""
-            buildConfigField "String", "API_PREFIX", "\"/admin-device\""
-        }
+        buildConfigField "String", "DEFAULT_SERVER_URL", "\"https://api.paynest.example/api/v1\""
+        buildConfigField "String", "PRIVACY_URL", "\"https://paynest.example/privacy\""
     }
 
     buildFeatures {
@@ -63,21 +24,12 @@ android {
 
     signingConfigs {
         release {
-            if (keystorePropsFile.exists() && keystoreProps.getProperty("storeFile")) {
-                def storePath = keystoreProps.getProperty("storeFile").trim()
-                def resolvedStore = file(storePath).exists() ? file(storePath) : rootProject.file(storePath)
-                storeFile resolvedStore
-                storePassword keystoreProps.getProperty("storePassword", "")
-                keyAlias keystoreProps.getProperty("keyAlias", "paynest")
-                keyPassword keystoreProps.getProperty("keyPassword", "")
-            } else {
-                def ksFile = file("release.keystore")
-                if (ksFile.exists()) {
-                    storeFile ksFile
-                    storePassword System.getenv("PAYNEST_KS_PASS") ?: ""
-                    keyAlias System.getenv("PAYNEST_KEY_ALIAS") ?: "paynest"
-                    keyPassword System.getenv("PAYNEST_KEY_PASS") ?: ""
-                }
+            def ksFile = file("release.keystore")
+            if (ksFile.exists()) {
+                storeFile ksFile
+                storePassword System.getenv("PAYNEST_KS_PASS") ?: ""
+                keyAlias System.getenv("PAYNEST_KEY_ALIAS") ?: "paynest"
+                keyPassword System.getenv("PAYNEST_KEY_PASS") ?: ""
             }
         }
     }
@@ -88,9 +40,7 @@ android {
             shrinkResources true
             debuggable false
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-            if (signingConfigs.release.storeFile != null && signingConfigs.release.storeFile.exists()) {
-                signingConfig signingConfigs.release
-            }
+            signingConfig signingConfigs.release
         }
         debug {
             minifyEnabled false

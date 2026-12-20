@@ -76,7 +76,7 @@ import { randomKey } from '../utils/format';
 
 const DB_KEY = 'paynest_mock_db_v1';
 const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false';
-const API_BASE = (import.meta.env.VITE_API_BASE ?? import.meta.env.VITE_API_BASE_URL ?? '/api/v1') as string;
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1') as string;
 
 function loadDb(): MockDatabase {
   const seeded = createSeedDatabase();

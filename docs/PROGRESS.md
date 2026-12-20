@@ -1,46 +1,41 @@
 # PayNest cPanel + PHP + MySQL + Dual APK — Progress
 
 ## Status
-- **All 3 sessions COMPLETE** — ready for PHP host testing, APK signing, and cPanel upload.
+- **Current session:** Session 1 **COMPLETE** — ready for Session 2
 - **Target domain:** `https://payment.hanifyt.shop`
-- **PHP target:** PHP 8.1+ (target 8.2) / MySQL 5.7+ or MariaDB 10.4+
+- **PHP version target:** PHP 8.1+ (target 8.2) / MySQL 5.7+ or MariaDB 10.4+
 
 ## Session 1 — Done
-- `docs/API_MAP.md`, `backend/database/schema.sql`, `backend/database/migrations/001_initial_schema.sql`, `backend/database/seeds/001_defaults.sql`
-- `backend/.env.example`, `backend/config/{app,mail}.php`, `backend/storage/.htaccess`, `backend/bootstrap.php`
-- PHP Core: `Env`, `Db`, `Crypto`, `Logger`, `Validator`, `Request`, `Response`, `Router`, `Jwt`, `Csrf`, `RateLimiter`, `Mailer`
-- Middleware: `CorsMiddleware`, `AuthMiddleware`, `CsrfMiddleware`, `RateLimitMiddleware`, `BrandKeyMiddleware`, `DeviceSignedMiddleware`
-- Services: `AuditService`, `SmsParser`, `WebhookDispatcher`, `MatchingEngine`
-- Controllers: `PublicController`, `AuthController`, `MerchantController`, `InvoiceController`, `SmsController`, `PayController`, `DeviceApiController`
-- Web/Hosting/CLI: `public/api/index.php`, `public/.htaccess`, `public/.user.ini`, `public/install/index.php`, `backend/cli/{migrate,seed,create-admin,clear-cache}.php`
+- **Docs:** `docs/API_MAP.md`, `docs/PROGRESS.md`
+- **Database & Config:**
+  - `backend/database/schema.sql` (InnoDB, `utf8mb4_unicode_ci`, UTC `DATETIME`, `DECIMAL(12,2)`, `LONGTEXT` JSON, unique `(device_id, sms_hash)` & `(method, trx_id)`)
+  - `backend/database/migrations/001_initial_schema.sql`
+  - `backend/database/seeds/001_defaults.sql` (roles, permissions incl. `app.download_admin`, plans, parser rules & sender whitelists, affiliate/security/SEO defaults, 9 email templates, 11 `cron_jobs`, site settings — **no default admin password**)
+  - `backend/.env.example`, `backend/config/app.php`, `backend/config/mail.php`, `backend/storage/.htaccess`, `backend/bootstrap.php`
+- **PHP Core (`backend/app/Core/`):**
+  - `Env.php`, `Db.php`, `Crypto.php`, `Logger.php`, `Validator.php`, `Request.php`, `Response.php`, `Router.php`, `Jwt.php`, `Csrf.php`, `RateLimiter.php`, `Mailer.php`
+- **Middleware (`backend/app/Http/Middleware/`):**
+  - `CorsMiddleware.php`, `AuthMiddleware.php`, `CsrfMiddleware.php`, `RateLimitMiddleware.php`, `BrandKeyMiddleware.php`, `DeviceSignedMiddleware.php`
+- **Services (`backend/app/Services/`):**
+  - `AuditService.php`, `SmsParser.php`, `WebhookDispatcher.php`, `MatchingEngine.php`
+- **Controllers & Routes:**
+  - `PublicController.php`, `AuthController.php`, `MerchantController.php`, `InvoiceController.php`, `SmsController.php`, `PayController.php`, `DeviceApiController.php`
+  - `backend/routes/api.php`
+- **Web Entry, Hosting, Installer, CLI & Tests:**
+  - `public/api/index.php` (resolves private path via optional `.path.php`)
+  - `public/.htaccess`, `public/.user.ini`
+  - `public/install/index.php` (checks PHP/extensions/`mod_rewrite`, applies schema & seeds, creates super admin interactively, writes random `.env` secrets & `.path.php`, locks with `storage/installed.lock`, self-delete button)
+  - `backend/cli/migrate.php`, `backend/cli/seed.php`, `backend/cli/create-admin.php`, `backend/cli/clear-cache.php`
+  - `backend/tests/run.php` (16 SMS parser cases, 8 matching engine cases, device/webhook HMAC, JWT, SSRF guard)
 
-## Session 2 — Done
-- `EntitlementMiddleware` (`PLAN_EXPIRED`, `PLAN_LIMIT_REACHED`, grace period, overrides)
-- `BillingController` (orders, coupons, credits, platform invoices, affiliates & payouts)
-- `AdminDeviceApiController` (`/admin-device/{register,config,heartbeat,sms,summary}`)
-- `CronService` (11 jobs incl. pure-PHP SQL backup dumper) + `backend/cron.php` (`flock`) + `CronController` (HTTP fallback w/ `X-Cron-Token`)
-- `TotpService` (pure-PHP RFC 6238 TOTP 2FA)
-- Admin v2 Controllers: `AdminCoreController`, `AdminBillingController`, `AdminSecurityController`, `AdminContentController`, `AdminAppReleaseController` (incl. private authenticated `GET /admin/app/download`)
-- `SeoController` + `public/render.php` (crawler prerender + dynamic `/sitemap.xml` & `/robots.txt` via `.htaccess`)
-- Complete `backend/routes/api.php` + extended `backend/tests/run.php`
+## Pending
+- **Session 2:** Billing/subscriptions/coupons/affiliates + entitlement middleware (`PLAN_LIMIT_REACHED`, `PLAN_EXPIRED`), Platform Gateway + `/admin-device/*`, `cron.php` scheduler + HTTP fallback, all Admin v2 APIs, SEO backend + PHP bot-render layer + dynamic `/sitemap.xml` & `/robots.txt`, App Releases (incl. authenticated admin APK download), extended `backend/tests/run.php`
+- **Session 3:** Wire `src/services/api.ts` to live PHP API (`VITE_USE_MOCK=false`, `VITE_API_BASE=/api/v1`, sourcemaps off), dual-flavor Android Gradle project (`user` + `admin`) with keystore/build scripts + `release-apks/`, `scripts/build-and-package.sh/.bat`, `deploy/DEPLOY.md`, `README.md`, `.gitignore`, `scripts/smoke-test.php`, final acceptance checklist
 
-## Session 3 — Done
-- **Frontend API wiring:** Updated `src/services/api.ts` (`VITE_API_BASE` fallback, `X-CSRF-Token` double-submit header, transparent single 401 `/auth/refresh` retry, `paynest:auth-expired` & `paynest:plan-limit` events); disabled sourcemaps in `vite.config.ts`; hardened `.gitignore`.
-- **Dual-flavor Android project (`android-app/`):**
-  - `app/build.gradle` with `user` (`com.paynest.verify`) and `admin` (`com.paynest.admin`) flavors targeting `https://payment.hanifyt.shop/api/v1`
-  - Zero-dependency Kotlin source: `ApiClient.kt` (exact PHP HMAC-SHA256 `METHOD\nPATH\nTIMESTAMP\nNONCE\nBODY`), `QueueDb.kt`, `SmsReceiver.kt`, `BootReceiver.kt`, `SyncJobService.kt`, `MainActivity.kt`
-  - `generate-keystore.bat`, `build-release.sh`, `build-release.bat`, updated `BUILD.md`, `release-apks/README.md`
-- **Packaging, Deploy & Smoke Test:**
-  - `scripts/build-and-package.sh` & `scripts/build-and-package.bat` (builds Vite w/ `VITE_USE_MOCK=false`, outputs `dist-cpanel/public_html.zip` & `paynest_private.zip`, excludes Node prototype)
-  - `scripts/smoke-test.php`
-  - `deploy/DEPLOY.md`, updated `README.md`
-
-## Final Acceptance Checklist
-- [ ] Run `php -l` across `backend/` and `public/` on a PHP 8.1+/8.2 host *(PHP CLI absent in this container)*
-- [ ] Run `php backend/tests/run.php` on a PHP 8.1+/8.2 host
-- [ ] Run `android-app/generate-keystore.sh` + `build-release.sh` with JDK 17 + Android SDK
-- [ ] Run `scripts/build-and-package.sh` to create `public_html.zip` and `paynest_private.zip`
-- [ ] Upload to cPanel, run `/install/`, delete `/install/`, add single cron job
-- [ ] Run `php scripts/smoke-test.php https://payment.hanifyt.shop`
-- [x] Frontend `npm run build` and `tsc --noEmit` clean (0 errors)
-- [x] No hardcoded default admin passwords, no sourcemaps, `.env`/backups/Admin APK kept outside `public_html/`
+## Decisions & Notes
+- Zero Composer dependency required: hand-written PSR-4 autoloader maps `App\` -> `backend/app/`.
+- Existing React frontend (`src/`) and Node prototype (`backend/src/`) were left untouched in Session 1.
+- Auth uses HS256 JWT in `HttpOnly; Secure; SameSite=Lax` cookie (`paynest_access`, 15m) + opaque rotated refresh token (`paynest_refresh`, 7d, SHA-256 hashed in `refresh_tokens`) + double-submit `X-CSRF-Token` header on cookie state changes.
+- Device HMAC canonical string: `METHOD\nPATH\nTIMESTAMP\nNONCE\nBODY` with `±300s` clock skew and 10-minute `request_nonces` replay protection.
+- Webhook HMAC header: `X-Signature: sha256=<hmac(timestamp + "." + body, webhook_secret)>`, SSRF guard blocking private/loopback IPs, backoff `1m/5m/30m/2h/12h`.
+- Note: `php` CLI is not installed in this container, so `php -l` and `php backend/tests/run.php` must be run on a PHP 8.1+/8.2 environment or cPanel host.
